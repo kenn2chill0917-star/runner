@@ -17,9 +17,18 @@ on:
   schedule:
     - cron: "0 11 * * 1" # Weekly on Monday at 11 AM
 
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   dependency-status:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     outputs:
       node24-status: ${{ steps.check-versions.outputs.node24-status }}
       dotnet-status: ${{ steps.check-versions.outputs.dotnet-status }}
@@ -37,6 +46,7 @@ jobs:
       - name: Check dependency versions
         id: check-versions
         run: |
+          set -euo pipefail
           echo "## Dependency Status Report" >> $GITHUB_STEP_SUMMARY
           echo "Generated on: $(date)" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
@@ -170,6 +180,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           echo "### Open Dependency PRs" >> $GITHUB_STEP_SUMMARY
 
           # Get open PRs with dependency label
@@ -189,6 +200,7 @@ jobs:
 
       - name: Summary
         run: |
+          set -euo pipefail
           echo "### Summary" >> $GITHUB_STEP_SUMMARY
           echo "- Check for open PRs with the \`dependency\` label before releases" >> $GITHUB_STEP_SUMMARY
           echo "- Review and merge dependency updates regularly" >> $GITHUB_STEP_SUMMARY

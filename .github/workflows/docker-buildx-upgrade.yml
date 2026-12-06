@@ -5,9 +5,18 @@ on:
     - cron: "0 0 * * 1" # Run every Monday at midnight
   workflow_dispatch: # Allow manual triggering
 
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check-versions:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     outputs:
       DOCKER_SHOULD_UPDATE: ${{ steps.check_docker_version.outputs.SHOULD_UPDATE }}
       DOCKER_LATEST_VERSION: ${{ steps.check_docker_version.outputs.LATEST_VERSION }}
@@ -23,6 +32,7 @@ jobs:
         id: check_docker_version
         shell: bash
         run: |
+          set -euo pipefail
           # Extract current Docker version from Dockerfile
           current_version=$(grep "ARG DOCKER_VERSION=" ./images/Dockerfile | cut -d'=' -f2)
 
@@ -47,6 +57,7 @@ jobs:
         id: check_buildx_version
         shell: bash
         run: |
+          set -euo pipefail
           # Extract current Buildx version from Dockerfile
           current_version=$(grep "ARG BUILDX_VERSION=" ./images/Dockerfile | cut -d'=' -f2)
 
@@ -75,6 +86,7 @@ jobs:
 
       - name: Create annotations for versions
         run: |
+          set -euo pipefail
           docker_should_update="${{ steps.check_docker_version.outputs.SHOULD_UPDATE }}"
           buildx_should_update="${{ steps.check_buildx_version.outputs.SHOULD_UPDATE }}"
 
@@ -100,6 +112,7 @@ jobs:
     needs: [check-versions]
     if: ${{ needs.check-versions.outputs.DOCKER_SHOULD_UPDATE == 'true' || needs.check-versions.outputs.BUILDX_SHOULD_UPDATE == 'true' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -107,6 +120,7 @@ jobs:
       - name: Create update branch
         shell: bash
         run: |
+          set -euo pipefail
           branch_name="feature/docker-buildx-upgrade"
           git checkout -B "$branch_name"
 
@@ -114,6 +128,7 @@ jobs:
         if: ${{ needs.check-versions.outputs.DOCKER_SHOULD_UPDATE == 'true' }}
         shell: bash
         run: |
+          set -euo pipefail
           latest_version="${{ needs.check-versions.outputs.DOCKER_LATEST_VERSION }}"
           current_version="${{ needs.check-versions.outputs.DOCKER_CURRENT_VERSION }}"
 
@@ -124,6 +139,7 @@ jobs:
         if: ${{ needs.check-versions.outputs.BUILDX_SHOULD_UPDATE == 'true' }}
         shell: bash
         run: |
+          set -euo pipefail
           latest_version="${{ needs.check-versions.outputs.BUILDX_LATEST_VERSION }}"
           current_version="${{ needs.check-versions.outputs.BUILDX_CURRENT_VERSION }}"
 
@@ -134,6 +150,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           # Setup branch and commit information
           docker_should_update="${{ needs.check-versions.outputs.DOCKER_SHOULD_UPDATE }}"
           buildx_should_update="${{ needs.check-versions.outputs.BUILDX_SHOULD_UPDATE }}"

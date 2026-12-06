@@ -7,9 +7,17 @@ on:
         description: 'Release Branch (releases/mXXX)'
         required: true
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event.inputs.releaseBranch || 'manual' }}
+  cancel-in-progress: false
+
 jobs:
   publish-image:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     permissions:
       contents: read
       packages: write

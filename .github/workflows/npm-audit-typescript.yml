@@ -3,9 +3,18 @@ name: NPM Audit Fix with TypeScript Auto-Fix
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   npm-audit-with-ts-fix:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - name: Setup Node.js
@@ -15,6 +24,7 @@ jobs:
       - name: NPM install and audit fix with TypeScript auto-repair
         working-directory: src/Misc/expressionFunc/hashFiles
         run: |
+          set -euo pipefail
           npm install
 
           # Check for vulnerabilities first
@@ -105,6 +115,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HUSKY: 0 # Disable husky hooks for automated commits
         run: |
+          set -euo pipefail
           # Check if there are any changes
           if [ -n "$(git status --porcelain)" ]; then
             # Configure git

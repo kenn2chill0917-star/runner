@@ -5,14 +5,24 @@ on:
     - cron: "0 6 * * 1" # Weekly, every Monday
   workflow_dispatch:
 
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   update-node:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - name: Get latest Node versions
         id: node-versions
         run: |
+          set -euo pipefail
           # Get latest Node.js releases from official GitHub releases
           echo "Fetching latest Node.js releases..."
 
@@ -75,6 +85,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           # Final validation before making changes
           NODE24_VERSION="${{ steps.node-versions.outputs.latest_node24 }}"
           
