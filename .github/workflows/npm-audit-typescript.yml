@@ -3,9 +3,15 @@ name: NPM Audit Fix with TypeScript Auto-Fix
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   npm-audit-with-ts-fix:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v7
       - name: Setup Node.js

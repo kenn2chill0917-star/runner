@@ -5,9 +5,15 @@ on:
     - cron: "0 6 * * 1" # Weekly, every Monday
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   update-node:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v7
       - name: Get latest Node versions

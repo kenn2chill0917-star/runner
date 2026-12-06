@@ -7,6 +7,9 @@ on:
         description: 'Release Branch (releases/mXXX)'
         required: true
 
+permissions:
+  contents: read
+
 jobs:
   publish-image:
     runs-on: ubuntu-latest
@@ -19,10 +22,25 @@ jobs:
       REGISTRY: ghcr.io
       IMAGE_NAME: ${{ github.repository_owner }}/actions-runner
     steps:
+      - name: Validate release branch input
+        shell: bash
+        run: |
+          set -euo pipefail
+          branch="${{ github.event.inputs.releaseBranch }}"
+          if [[ ! "$branch" =~ ^releases\/[A-Za-z0-9._-]+$ ]]; then
+            echo "::error::Invalid releaseBranch '$branch'. Expected pattern: releases/<name>"
+            exit 1
+          fi
+          if ! git ls-remote --exit-code --heads "https://github.com/${GITHUB_REPOSITORY}.git" "$branch" >/dev/null; then
+            echo "::error::Branch '$branch' not found in repository ${GITHUB_REPOSITORY}"
+            exit 1
+          fi
+
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.inputs.releaseBranch }}
+          ref: refs/heads/${{ github.event.inputs.releaseBranch }}
+          persist-credentials: false
 
       - name: Compute image version
         id: image

@@ -5,9 +5,15 @@ on:
     - cron: "0 7 * * 1" # Weekly on Monday at 7 AM UTC
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   npm-audit:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v7
       
