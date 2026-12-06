@@ -6,10 +6,18 @@ on:
     paths:
     - releaseVersion
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   check:
     if: startsWith(github.ref, 'refs/heads/releases/') || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
     - uses: actions/checkout@v7
 
@@ -80,6 +88,7 @@ jobs:
           devScript: ./dev
 
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
     steps:
     - uses: actions/checkout@v7
 
@@ -101,6 +110,7 @@ jobs:
       if: ${{ matrix.os == 'macOS-latest' }}
       name: Install Dependencies for SHA Calculation (osx)
     - run: |
+        set -euo pipefail
         file=$(ls)
         sha=$(sha256sum $file | awk '{ print $1 }')
         echo "Computed sha256: $sha for $file"
@@ -122,6 +132,9 @@ jobs:
   release:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
     steps:
 
     - uses: actions/checkout@v7
@@ -180,6 +193,7 @@ jobs:
 
     - name: Validate Packages HASH
       run: |
+        set -euo pipefail
         ls -l
         echo "${{needs.build.outputs.win-x64-sha}}  actions-runner-win-x64-${{ steps.releaseNote.outputs.version }}.zip" | shasum -a 256 -c
         echo "${{needs.build.outputs.win-arm64-sha}}  actions-runner-win-arm64-${{ steps.releaseNote.outputs.version }}.zip" | shasum -a 256 -c
@@ -264,6 +278,7 @@ jobs:
   publish-image:
     needs: release
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     permissions:
       contents: read
       packages: write
